@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>공학용 계산기 | 바이브코딩 결과물 1</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{
+    --bg:#f6f7f9; --surface:#ffffff; --ink:#111827; --ink-2:#4b5563; --ink-3:#9ca3af;
+    --line:#e5e7eb; --accent:#2563eb; --accent-2:#1d4ed8; --accent-soft:#eff4ff;
+    --key:#f3f4f6; --key-h:#e9ebef; --fn:#eef2ff; --fn-ink:#3730a3; --danger:#dc2626;
+    --shadow:0 1px 2px rgba(17,24,39,.04),0 8px 24px rgba(17,24,39,.06);
+  }
+  [data-theme="dark"]{
+    --bg:#0b0f17; --surface:#121826; --ink:#f3f4f6; --ink-2:#c3c8d2; --ink-3:#6b7280;
+    --line:#1f2937; --accent:#60a5fa; --accent-2:#3b82f6; --accent-soft:#16233b;
+    --key:#1a2232; --key-h:#222c3f; --fn:#1b2240; --fn-ink:#a5b4fc; --danger:#f87171;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+
+  header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  nav{display:flex;align-items:center;justify-content:space-between;height:64px;gap:12px}
+  .home-btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:12px;font-weight:600;font-size:14px;background:var(--accent);color:#fff;transition:background .12s,transform .08s;touch-action:manipulation}
+  .home-btn:hover{background:var(--accent-2)}
+  .home-btn:active{transform:scale(.95)}
+  .icon-btn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:grid;place-items:center;font-size:16px;transition:transform .08s,border-color .12s}
+  .icon-btn:hover{border-color:var(--accent)}
+  .icon-btn:active{transform:scale(.92)}
+
+  .title{padding:40px 0 24px}
+  .badge{display:inline-block;font-size:13px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:5px 12px;border-radius:999px}
+  h1{font-size:clamp(26px,4vw,36px);letter-spacing:-.03em;font-weight:800;margin:12px 0 6px}
+  .lead{color:var(--ink-2);font-size:15.5px}
+
+  .layout{display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start;padding-bottom:56px}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
+
+  /* DISPLAY */
+  .calc{padding:20px}
+  .display{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px 18px 16px;margin-bottom:16px}
+  .d-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;color:var(--ink-3);letter-spacing:.05em}
+  .ind{display:flex;gap:6px}
+  .ind span{padding:2px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--line)}
+  .ind span.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .copy{border:0;background:none;color:var(--ink-3);font:inherit;cursor:pointer;padding:2px 6px;border-radius:6px}
+  .copy:hover{color:var(--accent);background:var(--surface)}
+  .expr{min-height:30px;margin-top:10px;font-size:20px;color:var(--ink-2);text-align:right;word-break:break-all;font-variant-numeric:tabular-nums}
+  .expr .caret{display:inline-block;width:2px;height:1.1em;background:var(--accent);vertical-align:-3px;margin-left:2px;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .result{min-height:48px;font-size:clamp(30px,5vw,40px);font-weight:800;letter-spacing:-.02em;text-align:right;word-break:break-all;font-variant-numeric:tabular-nums;transition:color .12s}
+  .result.preview{color:var(--ink-3);font-weight:600}
+  .result.err{color:var(--danger);font-size:22px;font-weight:700;padding-top:10px}
+
+  /* KEYPAD */
+  .pad{display:grid;grid-template-columns:5fr 4fr;gap:14px}
+  .keys{display:grid;gap:8px}
+  .sci{grid-template-columns:repeat(5,1fr)}
+  .num{grid-template-columns:repeat(4,1fr)}
+  .k{height:52px;border:0;border-radius:12px;background:var(--key);color:var(--ink);font:inherit;font-size:17px;font-weight:600;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background .08s,transform .06s}
+  .k:hover{background:var(--key-h)}
+  .k:active,.k.pressed{transform:scale(.93);background:var(--key-h)}
+  .sci .k{font-size:15px;background:var(--fn);color:var(--fn-ink)}
+  .sci .k:hover{filter:brightness(.97)}
+  .k.on{background:var(--accent)!important;color:#fff!important}
+  .k.op{background:var(--accent-soft);color:var(--accent);font-size:20px}
+  .k.ac{color:var(--danger)}
+  .k.eq{background:var(--accent);color:#fff;font-size:24px;grid-row:span 2;height:auto}
+  .k.eq:hover{background:var(--accent-2)}
+  .k.zero{grid-column:span 2}
+
+  /* HISTORY */
+  .hist{padding:18px;position:sticky;top:84px}
+  .h-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .h-head h3{font-size:16px}
+  .clear{border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font:inherit;font-size:13px;padding:5px 10px;border-radius:8px;cursor:pointer}
+  .clear:hover{border-color:var(--danger);color:var(--danger)}
+  .h-list{list-style:none;display:flex;flex-direction:column;gap:6px;max-height:520px;overflow:auto}
+  .h-list li{padding:10px 12px;border-radius:12px;border:1px solid var(--line);cursor:pointer;text-align:right;transition:border-color .1s,background .1s}
+  .h-list li:hover{border-color:var(--accent);background:var(--accent-soft)}
+  .h-list li:active{transform:scale(.98)}
+  .h-list .he{font-size:13px;color:var(--ink-3);word-break:break-all}
+  .h-list .hr{font-size:17px;font-weight:700;word-break:break-all}
+  .empty{color:var(--ink-3);font-size:14px;text-align:center;padding:28px 0}
+  .tip{margin-top:14px;font-size:12.5px;color:var(--ink-3);line-height:1.7}
+  .tip kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--bg)}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:100}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr}
+    .hist{position:static}
+    .h-list{max-height:300px}
+  }
+  @media (max-width:640px){
+    .wrap{padding:0 14px}
+    .title{padding:24px 0 16px}
+    .calc{padding:14px}
+    .pad{grid-template-columns:1fr;gap:8px}
+    .k{height:48px}
+    .k.eq{height:auto}
+    .home-btn{padding:8px 12px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="home-btn" href="https://jiminxchris.github.io/HDportpolio/">← 메인으로</a>
+      <button class="icon-btn" id="themeBtn" aria-label="테마 전환">🌙</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="title">
+    <span class="badge">바이브코딩 결과물 1</span>
+    <h1>공학용 계산기</h1>
+    <p class="lead">삼각·로그·거듭제곱·팩토리얼 등 공학 계산을 지원하며, 입력하는 동안 결과를 미리 보여줍니다.</p>
+  </div>
+
+  <div class="layout">
+    <section class="panel calc">
+      <div class="display">
+        <div class="d-top">
+          <div class="ind"><span id="indMode" class="on">DEG</span><span id="ind2nd">2nd</span></div>
+          <button class="copy" id="copyBtn" title="결과 복사">복사</button>
+        </div>
+        <div class="expr" id="expr"><span class="caret"></span></div>
+        <div class="result" id="result">0</div>
+      </div>
+      <div class="pad">
+        <div class="keys sci" id="sci"></div>
+        <div class="keys num" id="num"></div>
+      </div>
+    </section>
+
+    <aside class="panel hist">
+      <div class="h-head">
+        <h3>계산 기록</h3>
+        <button class="clear" id="clearHist">지우기</button>
+      </div>
+      <ul class="h-list" id="hList"></ul>
+      <p class="tip">기록을 누르면 수식을 다시 불러옵니다.<br>
+        키보드: <kbd>0-9</kbd> <kbd>+ - * /</kbd> <kbd>^</kbd> <kbd>( )</kbd> <kbd>!</kbd> <kbd>Enter</kbd> <kbd>Backspace</kbd> <kbd>Esc</kbd></p>
+    </aside>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+
+  /* ---------- 키 정의: ins = [화면표시, 내부식] ---------- */
+  const K = {
+    '2nd':{l:'2nd', act:'second'},
+    deg:{l:'DEG', act:'mode'},
+    '(':{l:'(', ins:['(','(']},
+    ')':{l:')', ins:[')',')'], post:1},
+    fact:{l:'x!', ins:['!','!'], post:1},
+    sin:{l:'sin', ins:['sin(',' sin('], s:{l:'sin⁻¹', ins:['sin⁻¹(',' asin(']}},
+    cos:{l:'cos', ins:['cos(',' cos('], s:{l:'cos⁻¹', ins:['cos⁻¹(',' acos(']}},
+    tan:{l:'tan', ins:['tan(',' tan('], s:{l:'tan⁻¹', ins:['tan⁻¹(',' atan(']}},
+    ln:{l:'ln', ins:['ln(',' ln('], s:{l:'eˣ', ins:['e^(',' e ^(']}},
+    log:{l:'log', ins:['log(',' log('], s:{l:'10ˣ', ins:['10^(','10^(']}},
+    sq:{l:'x²', ins:['²','^2'], post:1},
+    cube:{l:'x³', ins:['³','^3'], post:1},
+    pow:{l:'xʸ', ins:['^','^'], post:1},
+    sqrt:{l:'√', ins:['√(',' sqrt(']},
+    cbrt:{l:'∛', ins:['∛(',' cbrt(']},
+    pi:{l:'π', ins:['π',' pi ']},
+    e:{l:'e', ins:['e',' e ']},
+    inv:{l:'1/x', ins:['⁻¹','^(-1)'], post:1},
+    ee:{l:'EE', ins:['×10^(','*10^('], post:1},
+    abs:{l:'|x|', ins:['abs(',' abs(']},
+    pct:{l:'%', ins:['%','%'], post:1},
+    mod:{l:'mod', ins:[' mod ',' mod '], post:1},
+    rand:{l:'Rand', act:'rand'},
+    ans:{l:'Ans', ins:['Ans',' ans ']},
+    neg:{l:'(−)', ins:['(−','(-']},
+    ac:{l:'AC', act:'clear', cls:'ac'},
+    back:{l:'⌫', act:'back'},
+    '/':{l:'÷', ins:['÷','/'], post:1, cls:'op'},
+    '*':{l:'×', ins:['×','*'], post:1, cls:'op'},
+    '-':{l:'−', ins:['−','-'], post:1, cls:'op'},
+    '+':{l:'+', ins:['+','+'], post:1, cls:'op'},
+    '.':{l:'.', act:'dot'},
+    '=':{l:'=', act:'eval', cls:'eq'},
+  };
+  for (let d=0; d<=9; d++) K[d] = {l:String(d), ins:[String(d),String(d)], digit:1};
+
+  const SCI = ['2nd','deg','(',')','fact','sin','cos','tan','ln','log','sq','cube','pow','sqrt','cbrt','pi','e','inv','ee','abs','pct','mod','rand','ans','neg'];
+  const NUM = ['ac','back','/','*','7','8','9','-','4','5','6','+','1','2','3','=','0','.'];
+
+  const mk = (id, box) => {
+    const def = K[id], b = document.createElement('button');
+    b.className = 'k ' + (def.cls||'') + (id==='0'?' zero':'');
+    b.dataset.k = id; b.textContent = def.l; b.type = 'button';
+    box.appendChild(b);
+  };
+  SCI.forEach(id => mk(id, $('#sci')));
+  NUM.forEach(id => mk(id, $('#num')));
+
+  /* ---------- 상태 ---------- */
+  let tokens = [], ans = 0, deg = true, second = false, done = false, history = [];
+  try { history = JSON.parse(localStorage.getItem('calcHist')||'[]'); } catch(e){}
+
+  /* ---------- 파서 ---------- */
+  const toRad = x => deg ? x*Math.PI/180 : x;
+  const fromRad = x => deg ? x*180/Math.PI : x;
+  const snap = x => Math.abs(x) < 1e-12 ? 0 : x;
+  const fact = n => {
+    if (n < 0 || !Number.isInteger(n)) return NaN;
+    if (n > 170) return Infinity;
+    let r = 1; for (let i=2;i<=n;i++) r*=i; return r;
+  };
+  const FN = {
+    sin:x=>snap(Math.sin(toRad(x))), cos:x=>snap(Math.cos(toRad(x))),
+    tan:x=>{ if (deg && Math.abs(((x%180)+180)%180-90)<1e-10) return NaN; return snap(Math.tan(toRad(x))); },
+    asin:x=>fromRad(Math.asin(x)), acos:x=>fromRad(Math.acos(x)), atan:x=>fromRad(Math.atan(x)),
+    ln:Math.log, log:Math.log10, sqrt:Math.sqrt, cbrt:Math.cbrt, abs:Math.abs,
+  };
+  const CONST = { pi:()=>Math.PI, e:()=>Math.E, ans:()=>ans };
+
+  function tokenize(s){
+    const out = []; let i = 0;
+    while (i < s.length){
+      const c = s[i];
+      if (c === ' ') { i++; continue; }
+      let m;
+      if ((m = /^(\d+\.?\d*|\.\d+)/.exec(s.slice(i)))) { out.push({t:'num', n:parseFloat(m[1]), v:m[1]}); i += m[1].length; continue; }
+      if ((m = /^[a-z]+/.exec(s.slice(i)))) { out.push({t:'id', v:m[0]}); i += m[0].length; continue; }
+      if ('+-*/^!%()'.includes(c)) { out.push({t:'op', v:c}); i++; continue; }
+      throw new Error('bad');
+    }
+    return out;
+  }
+
+  function evaluate(src){
+    const tk = tokenize(src); let i = 0;
+    const peek = () => tk[i], next = () => tk[i++];
+    const close = () => { const t = peek(); if (!t) return; if (t.v === ')') { next(); return; } throw new Error('paren'); };
+    const startsFactor = t => t && (t.t==='num' || (t.t==='id' && t.v!=='mod') || t.v==='(');
+
+    function expr(){
+      let v = term();
+      while (peek() && (peek().v==='+' || peek().v==='-')) { const o = next().v, r = term(); v = o==='+' ? v+r : v-r; }
+      return v;
+    }
+    function term(){
+      let v = unary();
+      for(;;){
+        const t = peek();
+        if (t && (t.v==='*' || t.v==='/' || t.v==='mod')) { next(); const r = unary(); v = t.v==='*' ? v*r : t.v==='/' ? v/r : v%r; }
+        else if (startsFactor(t)) v *= unary();  // 암묵적 곱셈: 2π, 3sin(30)
+        else break;
+      }
+      return v;
+    }
+    function unary(){
+      const t = peek();
+      if (t && t.v==='-') { next(); return -unary(); }
+      if (t && t.v==='+') { next(); return unary(); }
+      return power();
+    }
+    function power(){
+      const b = postfix();
+      if (peek() && peek().v==='^') { next(); return Math.pow(b, unary()); }
+      return b;
+    }
+    function postfix(){
+      let v = primary();
+      while (peek() && (peek().v==='!' || peek().v==='%')) v = next().v==='!' ? fact(v) : v/100;
+      return v;
+    }
+    function primary(){
+      const t = next();
+      if (!t) throw new Error('incomplete');
+      if (t.t==='num') return t.n;
+      if (t.v==='(') { const v = expr(); close(); return v; }
+      if (t.t==='id') {
+        if (CONST[t.v]) return CONST[t.v]();
+        if (FN[t.v] && peek() && peek().v==='(') { next(); const a = expr(); close(); return FN[t.v](a); }
+      }
+      throw new Error('syntax');
+    }
+    const v = expr();
+    if (i < tk.length) throw new Error('trailing');
+    return v;
+  }
+
+  const fmt = x => {
+    if (Object.is(x,-0)) x = 0;
+    const a = Math.abs(x);
+    if (a !== 0 && (a >= 1e15 || a < 1e-9)) return x.toExponential(9).replace(/\.?0+e/,'e');
+    return parseFloat(x.toPrecision(14)).toLocaleString('en-US',{maximumFractionDigits:10});
+  };
+
+  /* ---------- 화면 ---------- */
+  const exprEl = $('#expr'), resEl = $('#result');
+  const disp = () => tokens.map(t=>t[0]).join('');
+  const src = () => tokens.map(t=>t[1]).join('');
+
+  function render(){
+    exprEl.innerHTML = '';
+    exprEl.append(document.createTextNode(disp()));
+    if (!done) { const c = document.createElement('span'); c.className='caret'; exprEl.append(c); }
+    if (done) return;
+    resEl.className = 'result preview';
+    if (!tokens.length) { resEl.textContent = '0'; resEl.className='result'; return; }
+    try { const v = evaluate(src()); resEl.textContent = isFinite(v) ? '= ' + fmt(v) : ''; }
+    catch(e){ resEl.textContent = ''; }
+  }
+
+  function doEval(){
+    if (!tokens.length) return;
+    let v, bad = false;
+    try { v = evaluate(src()); } catch(e){ v = NaN; bad = true; }
+    done = true;
+    if (!isFinite(v)) {
+      resEl.className = 'result err';
+      resEl.textContent = bad ? '수식을 확인해 주세요' : Number.isNaN(v) ? '정의되지 않는 값입니다' : '계산 범위를 벗어났습니다';
+      render(); return;
+    }
+    ans = v;
+    // 닫히지 않은 괄호 자동 보완
+    let open = 0; tokens.forEach(t => { open += (t[1].match(/\(/g)||[]).length - (t[1].match(/\)/g)||[]).length; });
+    for (; open > 0; open--) tokens.push([')',')']);
+    resEl.className = 'result';
+    resEl.textContent = fmt(v);
+    history.unshift({d:disp(), t:tokens.slice(), r:fmt(v)});
+    history = history.slice(0,30);
+    saveHist(); renderHist(); render();
+  }
+
+  function press(id){
+    const def = K[id]; if (!def) return;
+    flash(id);
+    if (def.act === 'second') { second = !second; updateLabels(); return; }
+    if (def.act === 'mode') { deg = !deg; updateLabels(); if (!done) render(); return; }
+    if (def.act === 'clear') { tokens = []; done = false; render(); return; }
+    if (def.act === 'back') { if (done) { done = false; } else tokens.pop(); render(); return; }
+    if (def.act === 'eval') { doEval(); return; }
+
+    // 결과 직후 입력 처리: 연산자는 Ans에 이어서, 그 외는 새 수식
+    if (done) {
+      tokens = def.post ? [['Ans',' ans ']] : [];
+      done = false;
+    }
+
+    if (def.act === 'dot') {
+      for (let j = tokens.length-1; j >= 0; j--) {
+        const v = tokens[j][1];
+        if (v === '.') return;
+        if (!/^\d$/.test(v)) break;
+      }
+      const prev = tokens[tokens.length-1];
+      if (!prev || !/^\d$/.test(prev[1])) tokens.push(['0','0']);
+      tokens.push(['.','.']);
+    } else if (def.act === 'rand') {
+      const r = Math.random().toFixed(6);
+      tokens.push([r, r]);
+    } else {
+      const use = (second && def.s) ? def.s : def;
+      tokens.push(use.ins);
+      if (second && def.s) { second = false; updateLabels(); }
+    }
+    render();
+  }
+
+  function updateLabels(){
+    $$('.k').forEach(b => {
+      const def = K[b.dataset.k];
+      if (def.s) b.textContent = second ? def.s.l : def.l;
+    });
+    $('[data-k="2nd"]').classList.toggle('on', second);
+    $('[data-k="deg"]').textContent = deg ? 'DEG' : 'RAD';
+    $('#indMode').textContent = deg ? 'DEG' : 'RAD';
+    $('#ind2nd').classList.toggle('on', second);
+  }
+
+  function flash(id){
+    const b = $(`.k[data-k="${CSS.escape(id)}"]`); if (!b) return;
+    b.classList.add('pressed'); setTimeout(()=>b.classList.remove('pressed'), 110);
+  }
+
+  /* ---------- 기록 ---------- */
+  const saveHist = () => { try { localStorage.setItem('calcHist', JSON.stringify(history)); } catch(e){} };
+  function renderHist(){
+    const ul = $('#hList'); ul.innerHTML = '';
+    if (!history.length) { ul.innerHTML = '<div class="empty">아직 계산 기록이 없습니다</div>'; return; }
+    history.forEach(h => {
+      const li = document.createElement('li');
+      li.innerHTML = '<div class="he"></div><div class="hr"></div>';
+      li.querySelector('.he').textContent = h.d + ' =';
+      li.querySelector('.hr').textContent = h.r;
+      li.addEventListener('click', () => { tokens = h.t.map(t=>t.slice()); done = false; render(); toast('수식을 불러왔습니다'); });
+      ul.appendChild(li);
+    });
+  }
+  $('#clearHist').addEventListener('click', () => { history = []; saveHist(); renderHist(); toast('기록을 지웠습니다'); });
+
+  /* ---------- 이벤트 ---------- */
+  document.querySelector('.pad').addEventListener('click', e => {
+    const b = e.target.closest('.k'); if (b) press(b.dataset.k);
+  });
+
+  const KEYMAP = {'Enter':'=','=':'=','Backspace':'back','Escape':'ac','Delete':'ac','^':'pow','!':'fact','%':'pct','(':'(',')':')','.':'.','+':'+','-':'-','*':'*','/':'/','x':'*','p':'pi','e':'e','s':'sin','c':'cos','t':'tan','l':'ln','r':'sqrt'};
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const id = /^\d$/.test(e.key) ? e.key : KEYMAP[e.key];
+    if (id) { e.preventDefault(); press(id); }
+  });
+
+  let tt;
+  const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(()=>t.classList.remove('show'),1500); };
+
+  $('#copyBtn').addEventListener('click', async () => {
+    const txt = done && resEl.className === 'result' ? String(ans) : resEl.textContent.replace(/^=\s*/,'').replace(/,/g,'');
+    if (!txt) return;
+    try { await navigator.clipboard.writeText(txt); toast('결과를 복사했습니다'); } catch(e){ toast(txt); }
+  });
+
+  // 테마 (메인 페이지와 같은 저장값 공유)
+  const root = document.documentElement;
+  let dark = false;
+  try { const s = localStorage.getItem('theme'); dark = s ? s==='dark' : matchMedia('(prefers-color-scheme: dark)').matches; } catch(e){}
+  const setTheme = d => { root.dataset.theme = d?'dark':''; $('#themeBtn').textContent = d?'☀️':'🌙'; };
+  setTheme(dark);
+  $('#themeBtn').addEventListener('click', () => { dark=!dark; setTheme(dark); try{localStorage.setItem('theme',dark?'dark':'light')}catch(e){} });
+
+  updateLabels(); render(); renderHist();
+})();
+</script>
+</body>
+</html>
